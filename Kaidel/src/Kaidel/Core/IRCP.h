@@ -7,15 +7,15 @@ namespace Kaidel {
 	template<bool ThreadSafe>
 	struct IRCCounter;
 
-	template<int MinCount>
-	struct IRCCounter<false, MinCount> {
+	template<>
+	struct IRCCounter<false> {
 		uint64_t Count = 0;
 		void IncrementRef() {
 			++Count;
 		}
 		template<typename T>
 		void DecrementRef() {
-			if (--Count == MinCount) {
+			if (--Count == 0) {
 				delete dynamic_cast<T*>(this);
 			}
 		}
@@ -33,7 +33,7 @@ namespace Kaidel {
 		}
 		template<typename T>
 		void DecrementRef() {
-			if (--Count == MinCount) {
+			if (--Count == 0) {
 				delete dynamic_cast<T*>(this);
 			}
 		}

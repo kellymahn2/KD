@@ -16,15 +16,16 @@ project "Kaidel"
 		"src/**.cpp",
 		"vendor/stb_image/**.h",
 		"vendor/stb_image/**.cpp",
-		"vendor/minimp3/**.h",
-		"vendor/minimp3/**.cpp",
 		"vendor/glm/glm/**.hpp",
 		"vendor/glm/glm/**.inl",
 		"vendor/ImGuizmo/ImGuizmo.h",
 		"vendor/ImGuizmo/ImGuizmo.cpp",
 		"vendor/VMA/**.h",
 		"vendor/VMA/**.cpp",
-		"vendor/spirv-reflect/spirv-reflect.cpp"
+		"vendor/spirv-reflect/spirv-reflect.cpp",
+		"vendor/minimp3/**.h",
+		"vendor/minimp3/**.cpp",
+		"vendor/dr_wav/dr_wav.cpp"
 	}
 
 	defines
@@ -39,6 +40,7 @@ project "Kaidel"
 		"src",
 		"vendor/spdlog/include",
 		"vendor/FileWatch",
+		"vendor/dr_wav",
 		"%{IncludeDir.Assimp}",
 		"%{IncludeDir.Box2D}",
 		"%{IncludeDir.GLFW}",

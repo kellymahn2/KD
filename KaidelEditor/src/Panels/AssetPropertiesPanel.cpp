@@ -1,6 +1,7 @@
 #include "AssetPropertiesPanel.h"
 
 #include "Kaidel/Utils/PlatformUtils.h"
+#include "Kaidel/Core/DebugUtils.h"
 #include "EditorViewport.h"
 #include "UI/UIHelper.h"
 #include "UI/IconLibrary.h"
@@ -8,11 +9,17 @@
 
 #include <Kaidel\Renderer\Sprite.h>
 
+#include "Kaidel/Audio/AudioDevice.h"
+
 #include "SpriteSheetEditor.h"
 
+#include <imgui/misc/cpp/imgui_stdlib.h>
 #include <imgui/imgui.h>
 
 namespace Kaidel {
+
+	static AssetHandle s_LastHandle;
+	static bool s_NewAsset;
 
 	namespace Utils {
 		static bool DrawVisualShaderTextureUI(const char* strID, Ref<ShaderMaterial> mat, uint32_t setID, uint32_t binding, const std::string& name,
@@ -361,9 +368,20 @@ namespace Kaidel {
 		}
 	}
 
+
 	void AssetPropertiesPanel::OnImGuiRender()
 	{
+		KD_CORE_ASSERT(m_SelectedAsset);
+
+		s_NewAsset = m_SelectedAsset->GetHandle() != s_LastHandle;
+		
+		s_LastHandle = m_SelectedAsset->GetHandle();
+
 		ImGui::Text(AssetManager::GetAssetMetadata(m_SelectedAsset->GetHandle()).Dirty ? "Dirty" : "Clean");
+
+		ImGui::BeginDisabled();
+		ImGui::InputText("##AssetName", (std::string*)&AssetManager::GetAssetMetadata(m_SelectedAsset->GetHandle()).AssetName);
+		ImGui::EndDisabled();
 
 		bool changed = false;
 		switch (m_SelectedAsset->GetAssetType())
@@ -371,6 +389,7 @@ namespace Kaidel {
 		case AssetType::SpriteSheet: changed = SpriteSheetProperties();  break;
 		case AssetType::StandardMaterial: changed = StandardMaterialProperties(); break;
 		case AssetType::ShaderMaterial: changed = VisualShaderProperties(); break;
+		case AssetType::AudioClip: changed = AudioClipProperties(); break;
 		}
 
 		if (changed)
@@ -430,6 +449,129 @@ namespace Kaidel {
 			SpriteSheetEditor::Open(sheet);
 		}
 		changed |= SpriteSheetEditor::OnImGuiRender();
+
+		return changed;
+	}
+
+	bool AssetPropertiesPanel::AudioClipProperties()
+	{
+		bool changed = false;
+
+		Ref<AudioClip> audio = m_SelectedAsset.As<AudioClip>();
+		static AudioPlaybackHandle handle = AudioDevice::Invalid;
+
+		float time = AudioDevice::GetPosition(handle) * audio->GetAudioFormat().Length;
+
+		static float seekTime = 0.0f;
+		static bool seeking = false;
+
+		float& t = seeking ? seekTime : time;
+
+		uint32_t currentTimeMS = t * 1000.0f;
+
+		float length = audio->GetAudioFormat().Length;
+
+		uint32_t lengthMS = length * 1000.0f;
+
+		ImGui::Text("%02d:%02d.%03d/%02d:%02d.%03d", 
+			currentTimeMS / 60000, ((currentTimeMS / 1000) % 60), currentTimeMS % 1000,
+			lengthMS / 60000, ((lengthMS / 1000) % 60), lengthMS % 1000);
+
+		ImGui::SameLine();
+		
+
+		if (s_NewAsset && handle != AudioDevice::Invalid)
+		{
+			AudioDevice::Stop(handle);
+			handle = AudioDevice::Invalid;
+		}
+
+		if (ImGui::Button(AudioDevice::IsPlaying(handle) ? "Pause voice" : "Play voice"))
+		{
+			if (!AudioDevice::IsPlaying(handle))
+			{
+				handle = AudioDevice::Play(audio, 0, 0.0f, false);
+			}
+			else
+			{
+				AudioDevice::Stop(handle);
+				handle = AudioDevice::Invalid;
+			}
+		}
+
+		ImGui::SliderFloat("##Time", &t, 0.0f, length, "");
+
+		if (ImGui::IsItemActivated())
+		{
+			seeking = true;
+			seekTime = t;
+		}
+
+		if (ImGui::IsItemDeactivatedAfterEdit())
+		{
+			if (AudioDevice::IsPlaying(handle))
+			{
+				AudioDevice::Seek(handle, seekTime / length);
+			}
+			seeking = false;
+		}
+
+		ImGui::SameLine();
+
+		float x = ImGui::GetContentRegionAvail().x;
+
+		ImGui::PushItemWidth(30.0f);
+
+		x -= ImGui::CalcItemWidth() * 2.0f;
+
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
+
+		auto atlas = IconLibrary::GetAtlas();
+		uint32_t play = IconLibrary::GetIcon("PlayButton.png");
+		uint32_t pause = IconLibrary::GetIcon("PauseButton.png");
+		uint32_t stop = IconLibrary::GetIcon("StopButton.png");
+
+		static ImVec4 tintColor = ImVec4(0.7f, 0.7f, 0.7f, 1.f);
+
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
+
+		//bool playing = audio->GetState() == AudioPlaybackState::Playing;
+
+		//if (ImGui::ImageButton(playing ? "Pause" : "Play", IconLibrary::GetDescriptorSet()->GetSetID(),
+		//	ImVec2(30.0f, 30.0f), (ImVec2&)atlas->GetSamplingCoords(playing ? pause : play).BottomLeft, (ImVec2&)atlas->GetSamplingCoords(playing ? pause : play).TopRight,
+		//	ImVec4(0.0f, 0.0f, 0.0f, 0.0f), tintColor))
+		//{
+		//	if (playing)
+		//	{
+		//		audio->Pause();
+		//	}
+		//	else if (audio->GetState() == AudioPlaybackState::Paused)
+		//	{
+		//		audio->UnPause();
+		//	}
+		//	else
+		//	{
+		//		audio->Start();
+		//	}
+		//}
+		
+		ImGui::SameLine();
+
+		//ImGui::BeginDisabled(!playing);
+
+		//if (ImGui::ImageButton("Stop", IconLibrary::GetDescriptorSet()->GetSetID(),
+		//	ImVec2(30.0f, 30.0f), (ImVec2&)atlas->GetSamplingCoords(stop).BottomLeft, (ImVec2&)atlas->GetSamplingCoords(stop).TopRight,
+		//	ImVec4(0.0f, 0.0f, 0.0f, 0.0f), tintColor))
+		//{
+		//	audio->Stop();
+		//}
+
+		//ImGui::EndDisabled();
+
+		ImGui::PopStyleVar(2);
+
+		ImGui::PopItemWidth();
 
 		return changed;
 	}

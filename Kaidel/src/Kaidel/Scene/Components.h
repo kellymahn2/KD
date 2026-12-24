@@ -3,6 +3,7 @@
 #include "Model.h"
 #include "Kaidel/Core/UUID.h"
 #include "Kaidel/Animation/Animation.h"
+#include "Kaidel/Audio/AudioClip.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -371,5 +372,37 @@ namespace Kaidel {
 	};
 
 #pragma endregion
+
+	struct AudioPlayerComponent
+	{
+		Ref<AudioClip> Clip;
+
+		float VolumeDB = 0.0f;
+		float Pitch = 1.0f;
+
+		int Repeats = -1;
+		int MaxPolyphony = 1;
+
+		enum class SurroundType
+		{
+			Stereo,
+			Surround,
+			Center
+		};
+
+		SurroundType PlaybackType;
+
+		//Bus
+
+		AudioPlayerComponent() = default;
+		AudioPlayerComponent(const AudioPlayerComponent&) = default;
+	};
+
+	struct AudioListenerComponent
+	{
+		bool Padding;
+		AudioListenerComponent() = default;
+		AudioListenerComponent(const AudioListenerComponent&) = default;
+	};
 
 }

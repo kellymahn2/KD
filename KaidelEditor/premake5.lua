@@ -24,7 +24,9 @@ project "KaidelEditor"
 		"%{IncludeDir.entt}",
 		"%{IncludeDir.ImGuizmo}",
 		"%{IncludeDir.yaml_cpp}",
-		"%{IncludeDir.Assimp}"
+		"%{IncludeDir.Assimp}",
+		"%{IncludeDir.minimp3}",
+		"%{wks.location}/Kaidel/vendor/dr_wav",
 	}
 
 	links

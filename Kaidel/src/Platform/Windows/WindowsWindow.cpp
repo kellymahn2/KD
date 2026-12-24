@@ -15,6 +15,8 @@
 
 #include <imgui.h>
 
+#include <combaseapi.h>
+
 namespace Kaidel {
 	
 	static uint8_t s_GLFWWindowCount = 0;
@@ -70,7 +72,9 @@ namespace Kaidel {
 		m_Context->Init();
 
 		SetThreadDescription(GetCurrentThread(), L"MainThread");
-		XAudioEngine::Init();
+		CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+		AudioBusManager::Init();
 
 		RenderCommand::Get() = RendererAPI::Create();
 
@@ -189,7 +193,9 @@ namespace Kaidel {
 			m_Context->Shutdown();
 			glfwTerminate();
 		}
-		XAudioEngine::Shutdown();
+
+		AudioBusManager::Shutdown();
+		CoUninitialize();
 	}
 
 	void WindowsWindow::PollEvents() const

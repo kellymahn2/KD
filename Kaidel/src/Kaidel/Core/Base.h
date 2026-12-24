@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <unordered_map>
 #include <spdlog/fmt/fmt.h>
+#include <tuple>
 
 #include <fstream>
 
@@ -180,7 +181,101 @@ namespace Kaidel {
 		return good;
 	}
 
+	using Byte = uint8_t;
+
+	namespace Utils
+	{
+		enum class FileOpenType
+		{
+			Binary, Text
+		};
+
+		struct ManagedBuffer
+		{
+			Byte* Data = nullptr;
+			uint64_t Length = 0;
+
+			ManagedBuffer() = default;
+
+			// Constructor
+			template<typename T>
+			ManagedBuffer(T* data, uint64_t count)
+				: Data((Byte*)data), Length(count * sizeof(T))
+			{
+			}
+
+			// Destructor
+			~ManagedBuffer()
+			{
+				delete[] Data;
+			}
+
+			// No copy
+			ManagedBuffer(const ManagedBuffer& other) = delete;
+			ManagedBuffer& operator=(const ManagedBuffer& other) = delete;
+
+			// Move constructor
+			ManagedBuffer(ManagedBuffer&& other) noexcept
+				: Data(other.Data), Length(other.Length)
+			{
+				other.Data = nullptr;
+				other.Length = 0;
+			}
+
+			// Move assignment
+			ManagedBuffer& operator=(ManagedBuffer&& other) noexcept
+			{
+				if (this == &other)
+					return *this;
+
+				delete[] Data;
+
+				Data = other.Data;
+				Length = other.Length;
+
+				other.Data = nullptr;
+				other.Length = 0;
+
+				return *this;
+			}
+
+			std::tuple<Byte*, uint64_t> Release() 
+			{
+				auto res = std::make_tuple(Data, Length);
+
+				Data = nullptr;
+				Length = 0;
+
+				return res;
+			}
+		};
+
+		static ManagedBuffer ReadContents(const Path& filePath, FileOpenType openType = FileOpenType::Binary, uint64_t offset = 0, uint64_t amount = -1)
+		{
+			std::ios::openmode mode = openType == FileOpenType::Binary ? std::ios::binary : 0;
+			
+			std::ifstream file(filePath, std::ios::in | mode | std::ios::ate);
+
+			uint64_t length = file.tellg();
+
+			file.seekg(offset, std::ios::beg);
+
+			if (amount > length - offset)
+			{
+				amount = length - offset;
+			}
+
+			Byte* data = new Byte[amount];
+
+			file.read((char*)data, amount);
+
+			return ManagedBuffer(data, amount);
+		}
+	}
+
 }
+
 
 #include "Kaidel/Core/Log.h"
 #include "Kaidel/Core/Assert.h"
+

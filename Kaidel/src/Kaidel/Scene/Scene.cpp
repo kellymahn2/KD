@@ -530,4 +530,6 @@ namespace Kaidel {
 	DEF_COMPONENT_ADD(DirectionalLightComponent)
 	DEF_COMPONENT_ADD(TextComponent)
 	DEF_COMPONENT_ADD(RootBoneComponent)
+	DEF_COMPONENT_ADD(AudioPlayerComponent)
+	DEF_COMPONENT_ADD(AudioListenerComponent)
 }

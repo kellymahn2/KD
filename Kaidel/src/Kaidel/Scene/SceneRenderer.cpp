@@ -1,7 +1,6 @@
 #include "KDpch.h"
 #include "SceneRenderer.h"
 #include "Components.h"
-#include "Kaidel/Core/DebugUtils.h"
 #include "Scene.h"
 #include "Entity.h"
 #include "Kaidel/Renderer/Text/Font.h"

@@ -1,7 +1,7 @@
 #include "EditorLayer.h"
 
-#include "Kaidel/Core/DebugUtils.h"
 #include "Kaidel/Math/Math.h"
+#include "Kaidel/Core/DebugUtils.h"
 #include "Kaidel/Core/Timer.h"
 #include <imgui/imgui.h>
 #include <imgui/imgui_internal.h>
@@ -44,12 +44,12 @@
 #include <random>
 #include <future>
 
+#include "Kaidel/Audio/AudioDecoder.h"
+#include "Platform/Windows/Audio/WindowsAudioClip.h"
+
 namespace Kaidel {
 	glm::vec4 _GetUVs();
 
-	Ref<AudioSource> source;
-
-	Ref<AudioSource> source;
 
 	EditorLayer::EditorLayer()
 		: Layer("EditorLayer")
@@ -58,7 +58,6 @@ namespace Kaidel {
 		//font = CreateRef<Font>("C:/Windows/Fonts/Hack-BoldItalic.ttf");
 
 		//source = XAudioEngine::CreateAudioSource("./assets/sounds/jump-up-245782.wav");
-		source = XAudioEngine::CreateAudioSource("D:/Music/_HQ_Powerwolf_Christ_and_Combat_Lyrics__rXr-Kfa4_cY_140.mp3");
 	}
 
 	static std::vector<uint8_t> ReadFile(const FileSystem::path& filePath) {
@@ -201,12 +200,28 @@ namespace Kaidel {
 				return DescriptorSet::Create(specs);
 				});
 		}
-		
-		/*{
-			Entity e = m_ActiveScene->CreateCube("Occluder");
 
-			e.GetComponent<TransformComponent>().Translation = glm::vec3(0.0f, 3.0f, 0.0f);
-		}
+		RendererGlobals::LoadEnvironmentMap("assets/skybox/brown_photostudio_02_4k.hdr");
+
+		//AudioDecoder dec(bytes.data(), bytes.size(), AudioDecoderType::Mp3);
+
+		//PCM* data = new PCM[dec.BufferSizeForNFrames()];
+
+		//auto asset = AssetManager::GetAssetAtPath("D:/KD/KaidelEditor/SandboxProject/Audio/cranky - the five.mp3").As<WindowsAudioClip>();
+
+		//auto buff = (PCM*)asset->GetBuffer();
+		//
+		//while (true)
+		//{
+		//	if (!dec.DecodeFrame(data))
+		//	{
+		//		break;
+		//	}
+		
+		//	KD_INFO("{}", memcmp(data, buff + dec.BufferSizeForNFrames(), dec.BufferSizeForNFrames() * sizeof(PCM)));
+
+		//	buff += dec.BufferSizeForNFrames();
+		//}
 	}
 
 	void EditorLayer::OnDetach()
@@ -766,6 +781,26 @@ namespace Kaidel {
 
 	void EditorLayer::ShowDebugWindow()
 	{
+		if (ImGui::Begin("Debug Vars"))
+		{
+			for (auto& [name, var] : DebugUtils::GetVars())
+			{
+				switch (var.Type)
+				{
+				case DebugVarType::Int: ImGui::DragInt(name.c_str(), (int*)var.Data); break;
+				case DebugVarType::UInt: ImGui::DragScalar(name.c_str(), ImGuiDataType_U32, var.Data); break;
+				case DebugVarType::Float: ImGui::DragFloat(name.c_str(), (float*)var.Data, 0.1f); break;
+				case DebugVarType::Vec2: ImGui::DragFloat2(name.c_str(), (float*)var.Data, 0.1f); break;
+				case DebugVarType::Vec3: ImGui::DragFloat3(name.c_str(), (float*)var.Data, 0.1f); break;
+				case DebugVarType::Vec4: ImGui::DragFloat4(name.c_str(), (float*)var.Data, 0.1f); break;
+				case DebugVarType::Color: ImGui::ColorEdit4(name.c_str(), (float*)var.Data); break;
+				}
+			}
+		}
+
+		ImGui::End();
+
+
 		if (ImGui::Begin("Debug Assets"))
 		{
 			ImGui::Text("%" PRIu64, AssetManager::GetAssetCount());
@@ -867,7 +902,7 @@ namespace Kaidel {
 			}
 		}
 
-		DebugUtils::Reset();
+		DebugUtils::ResetTextures();
 
 		ImGui::End();
 
@@ -899,45 +934,7 @@ namespace Kaidel {
 				stoppedTimers = AccumulativeTimer::GetTimers();
 			}
 		}
-		static int min;
-		static int sec;
-		static int ms = 500;
 		
-		}
-		}
-		static int min;
-		static int sec;
-		static int ms = 500;
-		
-		ImGui::InputInt("Play from: (min)", &min);
-		
-		ImGui::InputInt("Play from: (sec)", &sec);
-
-		ImGui::InputInt("Play from: (milli)", &ms);
-
-		static bool playing = false;
-		if (ImGui::Button("Play") && !playing) {
-		ImGui::InputInt("Play from: (min)", &min);
-		
-		ImGui::InputInt("Play from: (sec)", &sec);
-
-		ImGui::InputInt("Play from: (milli)", &ms);
-
-		static bool playing = false;
-		if (ImGui::Button("Play") && !playing) {
-			playing = true;
-			XAudioEngine::Play(source, std::chrono::minutes(min) + std::chrono::seconds(sec) + std::chrono::milliseconds(ms));
-		if (ImGui::Button("Stop") && playing) {
-			playing = false;
-			XAudioEngine::Stop(source);
-			playing = true;
-			XAudioEngine::Play(source, std::chrono::minutes(min) + std::chrono::seconds(sec) + std::chrono::milliseconds(ms));
-		}
-		if (ImGui::Button("Stop") && playing) {
-			playing = false;
-			XAudioEngine::Stop(source);
-		}
-
 		if (ImGui::BeginTable("##Timers", 4, ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable, ImVec2(0.0f, 200.0f)))
 		{
 			ImGui::TableSetupColumn("Name");

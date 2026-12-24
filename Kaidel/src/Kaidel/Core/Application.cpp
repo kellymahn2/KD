@@ -5,6 +5,7 @@
 #include "Kaidel/Renderer/Renderer.h"
 
 #include "Kaidel/Scripting/ScriptEngine.h"
+#include "Kaidel/Audio/AudioDevice.h"
 #include "Kaidel/Asset/AssetManager.h"
 
 #include <GLFW/glfw3.h>
@@ -26,8 +27,10 @@ namespace Kaidel {
 			std::filesystem::current_path(m_Specification.WorkingDirectory);
 		m_Window = Window::Create(WindowProps(m_Specification.Name, false, 1600, 900));
 		m_Window->SetEventCallback(KD_BIND_EVENT_FN(Application::OnEvent));
+		AudioDevice::Init();
 
 		JobSystem::Init();
+
 
 		AssetManager::Init();
 
@@ -44,6 +47,7 @@ namespace Kaidel {
 	{
 		AssetManager::Shutdown();
 		JobSystem::Shutdown();
+		AudioDevice::Shutdown();
 		ScriptEngine::Shutdown();
 		Renderer::Shutdown();
 	}
@@ -65,10 +69,6 @@ namespace Kaidel {
 	{
 		m_Running = false;
 	}
-
-	
-
-	
 
 	void Application::OnUpdate()
 	{
@@ -112,6 +112,7 @@ namespace Kaidel {
 		EventDispatcher dispatcher(e);
 		dispatcher.Dispatch<WindowCloseEvent>(KD_BIND_EVENT_FN(Application::OnWindowClose));
 		dispatcher.Dispatch<WindowResizeEvent>(KD_BIND_EVENT_FN(Application::OnWindowResize));
+		dispatcher.Dispatch<AudioEndEvent>(KD_BIND_EVENT_FN(Application::OnAudioEnd));
 		//dispatcher.Dispatch<WindowRedrawEvent>(KD_BIND_EVENT_FN(Application::OnWindowRedraw));
 
 		for (auto it = m_LayerStack.rbegin(); it != m_LayerStack.rend(); ++it)
@@ -161,6 +162,12 @@ namespace Kaidel {
 
 		return false;
 	}
+
+	bool Application::OnAudioEnd(AudioEndEvent& e)
+	{
+		return false;
+	}
+
 	bool Application::OnRendererSettingsChanged(RendererSettingsChangedEvent& e) {
 
 		auto& settings = RendererAPI::GetSettings();

@@ -1,6 +1,5 @@
 #pragma once
 #include "AssetMetadata.h"
-#include "Kaidel/Renderer/GraphicsAPI/Texture.h"
 
 namespace Kaidel {
 

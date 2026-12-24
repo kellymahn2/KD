@@ -5,11 +5,13 @@
 #include "Kaidel/Asset/AssetImporters/MaterialSerializer.h"
 #include "Kaidel/Asset/AssetImporters/SpriteSheetSerializer.h"
 #include "Kaidel/Asset/AssetImporters/AnimationSerializer.h"
+#include "Kaidel/Asset/AssetImporters/AudioSerializer.h"
 #include "Kaidel/Scene/SceneSerializer.h"
 #include "Kaidel/Renderer/Text/FontLibrary.h"
 #include "Kaidel/Scene/ModelLoader.h"
 #include "Kaidel/Project/Project.h"
 #include "Kaidel/Renderer/Sprite.h"
+#include "Kaidel/Audio/AudioClip.h"
 
 #include "AssetImporters/MetadataFile.h"
 
@@ -34,36 +36,6 @@ namespace Kaidel {
 	} static* s_Data;
 
 	namespace Utils {
-		static std::string AssetTypeToString(AssetType type)
-		{
-			switch (type)
-			{
-			case Kaidel::AssetType::SpriteSheet: return "SpriteSheet";
-			case Kaidel::AssetType::Font: return "Font";
-			case Kaidel::AssetType::Model: return "Model";
-			case Kaidel::AssetType::Mesh: return "Mesh";
-			case Kaidel::AssetType::StandardMaterial: return "StandardMaterial";
-			case Kaidel::AssetType::VisualShader: return "VisualShader";
-			}
-		}
-
-		static AssetType StringToAssetType(const std::string& name)
-		{
-#define DECL_MAP(type) {#type, AssetType::##type}
-			static std::unordered_map<std::string, AssetType> s_Map =
-			{
-				DECL_MAP(SpriteSheet),
-				DECL_MAP(Font),
-				DECL_MAP(Model),
-				DECL_MAP(Mesh),
-				DECL_MAP(StandardMaterial),
-				DECL_MAP(VisualShader)
-			};
-#undef DECL_MAP
-
-			return s_Map.at(name);
-		}
-
 		static bool IsAncestorOf(const FileSystem::path& ancestor, const FileSystem::path& child)
 		{
 			FileSystem::path a = FileSystem::canonical(ancestor);
@@ -212,14 +184,44 @@ namespace Kaidel {
 
 	Asset AssetManager::LoadAsset(const AssetMetadata& metadata, AssetType type, OnLoadFunction onLoad, AssetLoadPolicy loadPolicy)
 	{
-		if (auto asset = GetAssetAtPath(metadata.Path); asset.AssetPtr)
+		Ref<AssetBase> skip;
+
+		if (metadata.Path.empty())
 		{
+			auto it = s_Data->LoadedMap.find(metadata.Handle);
+
+			if (it != s_Data->LoadedMap.end() && it->second)
+			{
+				skip = it->second;
+			}
+		}
+		else if (auto it = s_Data->ReverseRegistry.find(metadata.Path); it != s_Data->ReverseRegistry.end())
+		{
+			skip = s_Data->LoadedMap.at(it->second);
+		}
+
+		if (skip)
+		{
+			Asset asset = Asset(skip);
+			if (onLoad)
+			{
+				if (asset.AssetPtr->m_AssetHandle == UUID(0))
+				{
+					//TODO: figure out a way to add this to the current onLoad list.
+				}
+				else
+				{
+					onLoad(asset);
+				}
+			}
+			s_Mutex.unlock();
+
 			return asset;
 		}
 
 		s_Mutex.lock();
 		//Recheck to make sure no one has loaded it before this thread
-		Ref<AssetBase> skip;
+		skip = {};
 
 		if (metadata.Path.empty())
 		{
@@ -476,6 +478,7 @@ namespace Kaidel {
 		{
 			MaterialSerializer().Serialize(path, asset.As<ShaderMaterial>(), mtdFile);
 		} break;
+		//TODO: Add new assets here.
 		}
 
 		if (!hadMtd)
@@ -545,6 +548,12 @@ namespace Kaidel {
 
 			//Animations
 			{".anim", AssetType::Animation },
+			
+			//Audio
+			{".wav", AssetType::AudioClip},
+			{".mp3", AssetType::AudioClip}
+
+			//TODO: Add new assets here.
 		};
 
 
@@ -617,6 +626,11 @@ namespace Kaidel {
 		{
 			return CreateRef<ShaderMaterial>(Ref<VisualShader>(nullptr));
 		} break;
+		case Kaidel::AssetType::AudioClip:
+		{
+			return CreateRef<AudioClip>();
+		} break;
+		//TODO: Add new assets here.
 		}
 
 		KD_CORE_ASSERT(false);
@@ -677,6 +691,12 @@ namespace Kaidel {
 			MaterialSerializer loader;
 			loader.Deserialize(DynamicPointerCast<ShaderMaterial>(ptr), loadSpecs.Metadata->Path, loadSpecs.MtdFile);
 		} break;
+		case AssetType::AudioClip:
+		{
+			AudioSerializer loader;
+			loader.Deserialize(DynamicPointerCast<AudioClip>(ptr), loadSpecs.Metadata->Path, loadSpecs.MtdFile);
+		} break;
+		//TODO: Add new assets here.
 		default:
 			KD_CORE_ASSERT(false);
 			break;

@@ -5,6 +5,7 @@
 #include "Kaidel/Core/Window.h"
 #include "Kaidel/Core/LayerStack.h"
 #include "Kaidel/Events/Event.h"
+#include "Kaidel/Events/AudioEvent.h"
 
 #include "Kaidel/ImGui/ImGuiLayer.h"
 
@@ -73,6 +74,7 @@ namespace Kaidel {
 		void Run();
 		bool OnWindowClose(WindowCloseEvent& e);
 		bool OnWindowResize(WindowResizeEvent& e);
+		bool OnAudioEnd(AudioEndEvent& e);
 		bool OnRendererSettingsChanged(RendererSettingsChangedEvent& e);
 		bool OnWindowRedraw(WindowRedrawEvent& e);
 

@@ -5,10 +5,10 @@
 #include <xaudio2.h>
 
 namespace Kaidel {
-	class AudioSourceCallback : public IXAudio2VoiceCallback
+	class AudioRamCallback : public IXAudio2VoiceCallback
 	{
 	public:
-		AudioSourceCallback(Ref<AudioSource> source)
+		AudioRamCallback(Ref<AudioClip> source)
 			: m_Source(source) {
 		}
 
@@ -30,9 +30,6 @@ namespace Kaidel {
 		{ 
 			Application::Get().SubmitToMainThread([this]() {
 				Application::Get().PublishEvent<AudioEndEvent>(m_Source);
-				if (m_Source->Count == 1) {
-					m_Source = {};
-				}
 			});
 		}
 
@@ -49,6 +46,6 @@ namespace Kaidel {
 		}
 	private:
 		HANDLE m_Event;
-		Ref<AudioSource> m_Source;
+		Ref<AudioClip> m_Source;
 	};
 }

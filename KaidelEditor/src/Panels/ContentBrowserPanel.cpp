@@ -5,7 +5,6 @@
 #include "UI/IconLibrary.h"
 #include "UI/AssetPreview.h"
 #include "Kaidel/Asset/AssetManager.h"
-#include "Kaidel/Core/DebugUtils.h"
 #include <imgui/imgui.h>
 #include <glm/gtx/compatibility.hpp>
 #include <imgui/misc/cpp/imgui_stdlib.h>
@@ -93,6 +92,8 @@ namespace Kaidel {
 		std::filesystem::path CurrentPath;
 		std::vector<std::string> CurrentPathSplit;
 
+		bool PathChanged = false;
+
 		EditContext EditingContext;
 	} s_Data;
 	
@@ -101,6 +102,9 @@ namespace Kaidel {
 	{
 		s_Data.CurrentPath /= fileName;
 		s_Data.CurrentPathSplit.push_back(fileName);
+		s_Data.PathChanged = true;
+
+		ImGui::GetIO().ClearInputMouse();
 	}
 	
 	constexpr static float padding = 16.0f;
@@ -188,6 +192,7 @@ namespace Kaidel {
 				return a.path().stem() > b.path().stem();  // then by name
 			});
 
+		ImGui::PushID(s_Data.CurrentPath.c_str());
 
 		for (auto& directoryEntry : entries) {
 			if (!directoryEntry.is_directory() && ShouldSkip(directoryEntry.path()))
@@ -207,8 +212,16 @@ namespace Kaidel {
 				RenderListItem(directoryEntry, i);
 			}
 
+			if (s_Data.PathChanged)
+			{
+				s_Data.PathChanged = false;
+				break;
+			}
+
 			++i;
 		}
+
+		ImGui::PopID();
 
 		ImGui::Columns(1);
 

@@ -20,6 +20,7 @@ namespace Kaidel {
 		bool StandardMaterialProperties();
 		bool VisualShaderProperties();
 		bool SpriteSheetProperties();
+		bool AudioClipProperties();
 	private:
 		Asset m_SelectedAsset;
 	};

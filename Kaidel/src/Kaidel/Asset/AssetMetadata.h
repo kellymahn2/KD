@@ -17,6 +17,7 @@ namespace Kaidel {
 		ShaderMaterial,
 		Scene,
 		Animation,
+		AudioClip,
 		Count
 	};
 

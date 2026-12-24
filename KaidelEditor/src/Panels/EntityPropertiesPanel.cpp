@@ -187,19 +187,12 @@ namespace Kaidel {
 		}
 
 		auto& id = entity.GetComponent<IDComponent>();
-		ImGui::Text("%d", id.Depth);
 		ImGui::Checkbox("##Active", &id.IsActive);
 		ImGui::SameLine();
 		if (entity.HasComponent<TagComponent>())
 		{
 			auto& tag = entity.GetComponent<TagComponent>().Tag;
-			char buffer[256];
-			memset(buffer, 0, sizeof(buffer));
-			std::strncpy(buffer, tag.c_str(), sizeof(buffer));
-			if (ImGui::InputText("##Tag", buffer, sizeof(buffer)))
-			{
-				tag = std::string(buffer);
-			}
+			ImGui::InputText("##Tag", &tag);
 		}
 
 
@@ -584,6 +577,39 @@ namespace Kaidel {
 			ImGui::DragFloat("Kerning", &component.Kerning, 0.05f, 0.0f, FLT_MAX);
 			});
 
+		DrawComponent<AudioListenerComponent>("Audio listener", entity, [entity](AudioListenerComponent& component) {
+
+		});
+
+		DrawComponent<AudioPlayerComponent>("Audio player", entity, [entity](AudioPlayerComponent& component)
+		{
+			AssetBinding<AudioClip>(0, Asset(component.Clip), [&component](Asset asset)
+			{
+				component.Clip = asset.As<AudioClip>();
+			});
+			ImGui::SliderFloat("Volume(dB)", &component.VolumeDB, -80.0f, 80.0f, "%.3fdB");
+
+			ImGui::SliderFloat("Pitch scale", &component.Pitch, 0.1f, 5.0f);
+
+			//ImGui doesn't allow INT_MAX, needs maximum of INT_MAX / 2
+			ImGui::SliderInt("Repeats", &component.Repeats, -1, INT_MAX / 2);
+			ImGui::SliderInt("Max polyphony", &component.MaxPolyphony, 1, 32);
+
+			static const char* s_Types[] =
+			{
+				"Stereo",
+				"Surround",
+				"Center"
+			};
+
+			uint32_t combo = Combo("Mix", s_Types, ARRAYSIZE(s_Types), s_Types[(uint32_t)component.PlaybackType]);
+
+			if (combo != -1)
+			{
+				component.PlaybackType = (AudioPlayerComponent::SurroundType)combo;
+			}
+		});
+
 		ImGui::PushItemWidth(-1);
 
 		if (ImGui::Button("Add Component"))
@@ -596,16 +622,18 @@ namespace Kaidel {
 				entity.AddScript();
 			}
 			DrawAddComponentItems<CameraComponent>(entity, "Camera");
-			DrawAddComponentItems<SpriteRendererComponent, LineRendererComponent, CircleRendererComponent>(entity, "Sprite Renderer");
-			DrawAddComponentItems<CircleRendererComponent, LineRendererComponent, SpriteRendererComponent>(entity, "Circle Renderer");
+			DrawAddComponentItems<SpriteRendererComponent, LineRendererComponent, CircleRendererComponent>(entity, "Sprite renderer");
+			DrawAddComponentItems<CircleRendererComponent, LineRendererComponent, SpriteRendererComponent>(entity, "Circle renderer");
 			DrawAddComponentItems<Rigidbody2DComponent>(entity, "Rigidbody 2D");
-			DrawAddComponentItems<BoxCollider2DComponent>(entity, "Box Collider 2D");
-			DrawAddComponentItems<CircleCollider2DComponent>(entity, "Circle Collider 2D");
-			DrawAddComponentItems<LineRendererComponent, CircleRendererComponent, SpriteRendererComponent>(entity, "Line Renderer", [](LineRendererComponent& lrc) {
+			DrawAddComponentItems<BoxCollider2DComponent>(entity, "Box collider 2D");
+			DrawAddComponentItems<CircleCollider2DComponent>(entity, "Circle collider 2D");
+			DrawAddComponentItems<LineRendererComponent, CircleRendererComponent, SpriteRendererComponent>(entity, "Line renderer", [](LineRendererComponent& lrc) {
 				lrc.Points = { LineRendererComponent::Point{ {0,0,0} }, LineRendererComponent::Point{ {1,1,0} } };
 				lrc.RecalculateFinalPoints();
 				});
 
+			DrawAddComponentItems<AudioListenerComponent, AudioPlayerComponent>(entity, "Audio listener");
+			DrawAddComponentItems<AudioPlayerComponent, AudioListenerComponent>(entity, "Audio player");
 
 			DrawAddComponentItems<MeshComponent>(entity, "Mesh renderer");
 

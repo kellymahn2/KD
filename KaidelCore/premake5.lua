@@ -1,7 +1,7 @@
 project "KaidelCore"
 	kind "SharedLib"
 	language "C#"
-	dotnetframework "4.7.2"
+	dotnetframework "4.8"
 
 	targetdir ("../KaidelEditor/Resources/Scripts")
 	objdir ("../KaidelEditor/Resources/Scripts/Intermediates")
